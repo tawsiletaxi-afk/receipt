@@ -103,6 +103,9 @@ button:active{transform:scale(.98)}
 #sigDelete{flex:0 0 auto;background:#b23a3a;color:#fff;padding:12px 14px}
 #sigDelete:disabled{background:#c9d2dc;color:#6b7785}
 </style>
+<style>
+#pad.locked{pointer-events:none;touch-action:auto;opacity:.55;border-style:solid}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -374,6 +377,9 @@ button:active{transform:scale(.98)}
       ? '<img alt="" src="' + sigData + '">'
       : '<span style="font-size:12px;color:#9aa8b6">لا يوجد توقيع · No signature</span>';
     $('sigDelete').disabled = !hasSig;
+    pad.classList.toggle('locked', hasSig);
+    $('padSave').disabled = hasSig;
+    $('padClear').disabled = hasSig;
   }
   $('sigfile').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0];
@@ -460,6 +466,7 @@ button:active{transform:scale(.98)}
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
   pad.addEventListener('pointerdown', e => {
+    if (sigData) return;
     drawing = true; padDirty = true; lastPt = padPoint(e);
     pad.setPointerCapture(e.pointerId); e.preventDefault();
   });
