@@ -91,6 +91,18 @@ button:active{transform:scale(.98)}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Taxi Receipt">
 <link rel="apple-touch-icon" href="icon-180.png">
+<style>
+#pad{display:block;width:100%;height:200px;border:2px dashed #9fb3c8;border-radius:10px;background:#fbfdff;touch-action:none;margin-bottom:8px}
+.sigopt{margin-bottom:14px}
+.sigtitle{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px}
+</style>
+<style>
+.savedrow{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sigpreview{flex:1;height:70px;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;background:#fbfdff;overflow:hidden}
+.sigpreview img{max-height:100%;max-width:100%;object-fit:contain}
+#sigDelete{flex:0 0 auto;background:#b23a3a;color:#fff;padding:12px 14px}
+#sigDelete:disabled{background:#c9d2dc;color:#6b7785}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -147,16 +159,29 @@ button:active{transform:scale(.98)}
       <label for="dphone">رقم هاتف السائق <small>Driver Phone</small></label>
       <input id="dphone" inputmode="tel" autocomplete="off">
     </div>
-    <div class="field">
-      <label>الإمضاء <small>Signature (image from device)</small></label>
-      <div class="sigbox">
-        <div class="thumb" id="sigThumb"><span style="font-size:12px;color:#9aa8b6">—</span></div>
-        <input id="sigfile" type="file" accept="image/*" style="padding:8px">
+    <div class="btns" style="margin-bottom:12px"><button class="sec" id="driverClear" type="button">مسح بيانات السائق · Clear driver</button></div>
+    <div class="field sigfield">
+      <label>الإمضاء <small>Signature</small></label>
+      <div class="savedrow"><div class="sigpreview" id="sigPreview"></div><button id="sigDelete" type="button">مسح التوقيع · Delete</button></div>
+      <div class="sigopt">
+        <div class="sigtitle">١. ارسم التوقيع مباشرة من الشاشة / Draw signature on screen</div>
+        <canvas id="pad" aria-label="signature pad"></canvas>
+        <div class="btns">
+          <button class="gold" id="padSave" type="button">حفظ التوقيع · Save</button>
+          <button class="sec" id="padClear" type="button">مسح اللوحة · Clear pad</button>
+        </div>
       </div>
-      <div class="btns" style="margin-top:8px">
-        <button class="sec" id="sigClear" type="button">حذف التوقيع · Remove</button>
+      <div class="sigopt">
+        <div class="sigtitle">٢. أو أرفق صورة التوقيع / Or attach an image</div>
+        <div class="sigbox">
+          <div class="thumb" id="sigThumb"><span style="font-size:12px;color:#9aa8b6">—</span></div>
+          <input id="sigfile" type="file" accept="image/*" style="padding:8px">
+        </div>
       </div>
+      <div class="btns"><button class="sec" id="sigClear" type="button">حذف التوقيع المحفوظ · Delete saved signature</button></div>
+      <p class="hint">التوقيع محفوظ على هذا الهاتف فقط · Signature is saved on this device only</p>
     </div>
+    
 
     <div class="btns">
       <button class="gold" id="btnSave" type="button">حفظ PDF · Save PDF</button>
@@ -345,6 +370,10 @@ button:active{transform:scale(.98)}
     $('sigThumb').innerHTML = hasSig
       ? '<img alt="" src="' + sigData + '">'
       : '<span style="font-size:12px;color:#9aa8b6">—</span>';
+    $('sigPreview').innerHTML = hasSig
+      ? '<img alt="" src="' + sigData + '">'
+      : '<span style="font-size:12px;color:#9aa8b6">لا يوجد توقيع · No signature</span>';
+    $('sigDelete').disabled = !hasSig;
   }
   $('sigfile').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0];
@@ -400,6 +429,77 @@ button:active{transform:scale(.98)}
     }
   }
 
+  // ---------- driver data (this device only) ----------
+  $('dname').value = store.get('rcpt_dname') || '';
+  $('dphone').value = store.get('rcpt_dphone') || '';
+  $('dname').addEventListener('input', () => store.set('rcpt_dname', $('dname').value));
+  $('dphone').addEventListener('input', () => store.set('rcpt_dphone', $('dphone').value));
+  $('driverClear').addEventListener('click', () => {
+    $('dname').value = ''; $('dphone').value = '';
+    store.set('rcpt_dname', ''); store.set('rcpt_dphone', '');
+    render(); setStatus('تم مسح بيانات السائق · Driver data cleared');
+  });
+
+  // ---------- signature pad (this device only) ----------
+  const pad = $('pad');
+  const pctx = pad.getContext('2d');
+  let padDirty = false, drawing = false, lastPt = null;
+  function sizePad() {
+    const r = pad.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    pad.width = Math.round(r.width * dpr);
+    pad.height = Math.round(r.height * dpr);
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pctx.lineWidth = 3;
+    pctx.lineCap = 'round';
+    pctx.lineJoin = 'round';
+    pctx.strokeStyle = '#1d3fbb';
+  }
+  function padPoint(e) {
+    const r = pad.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  pad.addEventListener('pointerdown', e => {
+    drawing = true; padDirty = true; lastPt = padPoint(e);
+    pad.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  pad.addEventListener('pointermove', e => {
+    if (!drawing) return;
+    const p = padPoint(e);
+    pctx.beginPath(); pctx.moveTo(lastPt.x, lastPt.y); pctx.lineTo(p.x, p.y); pctx.stroke();
+    lastPt = p; e.preventDefault();
+  });
+  const endStroke = () => { drawing = false; };
+  pad.addEventListener('pointerup', endStroke);
+  pad.addEventListener('pointercancel', endStroke);
+  function clearPad() {
+    pctx.clearRect(0, 0, pad.width, pad.height);
+    padDirty = false;
+  }
+  $('padClear').addEventListener('click', clearPad);
+  $('padSave').addEventListener('click', () => {
+    if (!padDirty) { setStatus('ارسم التوقيع أولاً · Draw the signature first', true); return; }
+    sigData = pad.toDataURL('image/png');
+    store.set('rcpt_sig', sigData);
+    applySig();
+    clearPad();
+    setStatus('تم حفظ التوقيع على هذا الهاتف ✓ · Signature saved on this device');
+  });
+  $('sigClear').addEventListener('click', () => { clearPad(); });
+  sizePad();
+  window.addEventListener('resize', () => { if (!padDirty) sizePad(); });
+
+  // ---------- delete saved signature ----------
+  $('sigDelete').addEventListener('click', () => {
+    if (!sigData) return;
+    sigData = '';
+    store.set('rcpt_sig', '');
+    $('sigfile').value = '';
+    clearPad();
+    applySig();
+    setStatus('تم مسح التوقيع · Signature deleted');
+  });
+
   // ---------- init ----------
   function today(){
     const d = new Date();
@@ -418,7 +518,7 @@ button:active{transform:scale(.98)}
   $('btnSave').addEventListener('click', savePdf);
   $('btnPreview').addEventListener('click', () => $('previewCard').scrollIntoView({ behavior: 'smooth', block: 'start' }));
   $('btnClear').addEventListener('click', () => {
-    ['from','amount','for','dname','dphone'].forEach(id => $(id).value = '');
+    ['from','amount','for'].forEach(id => $(id).value = '');
     $('date').value = today();
     setStatus('');
     render();
