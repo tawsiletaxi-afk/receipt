@@ -1,4 +1,5 @@
 {
+  "id": "./?app=taxi-receipt",
   "name": "Taxi Receipt",
   "short_name": "Taxi Receipt",
   "start_url": "./",
