@@ -127,6 +127,15 @@ button:active{transform:scale(.98)}
 #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#1d3557;color:#fff;padding:10px 16px;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;font-size:14px;white-space:nowrap}
 #toast.show{opacity:1}
 </style>
+<style>
+#driverClear,#padClear,#sigClear{background:#b23a3a;color:#fff}
+#btnPreview,#btnClear{background:var(--gold);color:#1d2733}
+#viewPreview .topbar #pvNew{background:var(--gold);color:#1d2733}
+.bottombar{display:flex;gap:8px;margin-top:12px}
+.bottombar button{flex:1 1 auto;background:var(--gold);color:#1d2733;padding:14px 10px}
+.stickybar{position:sticky;bottom:0;background:#fff;padding:10px 0;z-index:5}
+#sigClear{line-height:1.25}
+</style>
 </head>
 <body>
 <div class="wrap single">
@@ -140,7 +149,7 @@ button:active{transform:scale(.98)}
 </section>
 <section id="viewForm" class="view" hidden>
   <div class="topbar">
-    <button class="sec" id="btnHome" type="button">الخدمات الرئيسية · Home</button>
+    <button class="gold" id="btnHome" type="button">الخدمات الرئيسية · Home</button>
     <button class="gold" id="btnNewReceipt" type="button">وصل جديد · New receipt</button>
   </div>
   <section class="card" id="form">
@@ -150,7 +159,6 @@ button:active{transform:scale(.98)}
     </div>
     <br>
 
-    <div class="btns" style="margin-bottom:12px"><button class="sec" id="forceUpdate" type="button">تحديث التطبيق · Update app</button></div>
     <div class="field">
       <label for="no">رقم الإيصال <small>Receipt No.</small></label>
       <input id="no" inputmode="numeric" autocomplete="off">
@@ -214,12 +222,12 @@ button:active{transform:scale(.98)}
           <input id="sigfile" type="file" accept="image/*" style="padding:8px">
         </div>
       </div>
-      <div class="btns"><button class="sec" id="sigClear" type="button">حذف التوقيع المحفوظ · Delete saved signature</button></div>
+      <div class="btns"><button class="sec" id="sigClear" type="button">حذف التوقيع المحفوظ<br>Delete saved signature</button></div>
       <p class="hint">التوقيع محفوظ على هذا الهاتف فقط · Signature is saved on this device only</p>
     </div>
     
 
-    <div class="btns">
+    <div class="btns stickybar">
       <button class="sec" id="btnPreview" type="button">معاينة · Preview</button>
       <button class="sec" id="btnClear" type="button">تفريغ · Clear</button>
     </div>
@@ -262,6 +270,7 @@ button:active{transform:scale(.98)}
     </div>
   
   </div>
+  <div class="bottombar"><button id="pvBack" type="button">الرجوع · Back</button><button id="pvHome" type="button">الصفحة الرئيسية · Home</button></div>
 </section>
 </div>
 <script>
@@ -545,27 +554,14 @@ button:active{transform:scale(.98)}
     setStatus('تم مسح التوقيع · Signature deleted');
   });
 
-  // ---------- force update (keeps saved driver data and signature) ----------
-  $('forceUpdate').addEventListener('click', async () => {
-    setStatus('جاري التحديث... · Updating...');
-    try {
-      if ('serviceWorker' in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map(r => r.unregister()));
-      }
-      if ('caches' in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
-      }
-    } catch (e) {}
-    location.replace(location.pathname + '?u=' + Date.now());
-  });
-
   // ---------- navigation and receipt actions ----------
   const VIEW_IDS = { home: 'viewHome', form: 'viewForm', preview: 'viewPreview' };
   function showView(name, fromHistory) {
     store.set('rcpt_view', name);
-    if (!fromHistory && !(history.state && history.state.view === name)) history.pushState({ view: name }, '');
+    if (!fromHistory && !(history.state && history.state.view === name)) {
+      const d = ((history.state && history.state.d) >= 0 ? history.state.d : 0) + 1;
+      history.pushState({ view: name, d }, '');
+    }
     Object.keys(VIEW_IDS).forEach(k => { $(VIEW_IDS[k]).hidden = (k !== name); });
     if (name === 'form' && !padDirty) sizePad();
     if (name === 'form') ensureCurrentNo();
@@ -676,9 +672,16 @@ button:active{transform:scale(.98)}
     if (Date.now() - lastBack < 2000) { history.back(); return; }
     lastBack = Date.now();
     toast('اضغط الرجوع مرة ثانية للخروج · Press back again to exit');
-    history.pushState({ view: 'home' }, '');
+    history.pushState({ view: 'home', d: 0 }, '');
     showView('home', true);
   });
+
+  function goBack() {
+    if (history.state && history.state.d > 0) history.back();
+    else showView('home');
+  }
+  $('pvBack').addEventListener('click', goBack);
+  $('pvHome').addEventListener('click', () => showView('home'));
 
   // ---------- init ----------
   function today(){
@@ -689,9 +692,17 @@ button:active{transform:scale(.98)}
   $('no').value = store.get('rcpt_no') || '';
   ensureCurrentNo();
   store.set('rcpt_no', $('no').value);
-  history.replaceState({ guard: true }, '');
-  history.pushState({ view: 'home' }, '');
-  showView(store.get('rcpt_view') || 'home');
+  if (!sessionStorage.getItem('rcpt_started')) {
+    sessionStorage.setItem('rcpt_started', '1');
+    history.replaceState({ guard: true, d: -1 }, '');
+    history.pushState({ view: 'home', d: 0 }, '');
+    showView(store.get('rcpt_view') || 'home');
+  } else {
+    const cur = store.get('rcpt_view') || 'home';
+    const d = (history.state && history.state.d >= 0) ? history.state.d : 0;
+    history.replaceState({ view: cur, d }, '');
+    showView(cur, true);
+  }
   $('date').value = store.get('rcpt_date') || today();
   ['from', 'amount', 'for', 'cur'].forEach(id => { const v = store.get('rcpt_' + id); if (v !== null) $(id).value = v; });
   applySig();
