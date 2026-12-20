@@ -151,6 +151,7 @@ button:active{transform:scale(.98)}
     <h1 class="hometitle">مطار رفيق الحريري الدولي</h1>
     <p class="homesub">Rafic Hariri International Airport</p>
     <button class="gold bigbtn" id="btnGoReceipt" type="button">وصل استلام · Receipt</button>
+    <button class="sec bigbtn" id="btnFlights" type="button" style="margin-top:12px">حركة الطائرات · Flights</button>
   </div>
   <img src="airport.jpg" alt="" class="homephoto">
 </section>
@@ -689,6 +690,8 @@ button:active{transform:scale(.98)}
   }
   $('pvBack').addEventListener('click', goBack);
   $('pvHome').addEventListener('click', () => showView('home'));
+
+  $('btnFlights').addEventListener('click', () => window.open('https://www.beirutairport.gov.lb/_flight.php', '_blank', 'noopener'));
 
   // ---------- init ----------
   function today(){
