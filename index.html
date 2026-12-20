@@ -161,11 +161,15 @@ button:active{transform:scale(.98)}
 #viewPreview .topbar #pvNew,#viewPreview .topbar #pvEdit{background:var(--gold);color:#1d2733}
 .bottombar button{min-height:58px;font-size:16px;padding:12px 8px}
 </style>
+<style>
+.homeclock{direction:ltr;font-size:16px;font-weight:700;color:var(--navy);margin:0 0 10px;letter-spacing:.2px}
+</style>
 </head>
 <body>
 <div class="wrap single">
 <section id="viewHome" class="view">
   <div class="card homecard">
+    <div class="homeclock" id="homeClock"></div>
     <img src="emblem.png" alt="" class="homelogo">
     <div class="homeinner">
     <h1 class="hometitle">تاكسي مطار رفيق الحريري الدولي</h1>
@@ -745,6 +749,17 @@ button:active{transform:scale(.98)}
       else setStatus('تعذّر التحضير · Could not prepare', true);
     }
   });
+
+  // ---------- live date and time on the home screen ----------
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function tickClock() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    $('homeClock').textContent = DAYS[d.getDay()] + ', ' + pad(d.getDate()) + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
 
   // ---------- init ----------
   function today(){
