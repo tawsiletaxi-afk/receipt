@@ -155,6 +155,12 @@ button:active{transform:scale(.98)}
 .homeservices{margin:12px 0 14px;font-size:16px}
 .bigbtn{padding:16px}
 </style>
+<style>
+#viewPreview .topbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#viewPreview .topbar button{flex:none;width:100%;min-height:58px;font-size:16px;padding:12px 8px;white-space:nowrap}
+#viewPreview .topbar #pvNew,#viewPreview .topbar #pvEdit{background:var(--gold);color:#1d2733}
+.bottombar button{min-height:58px;font-size:16px;padding:12px 8px}
+</style>
 </head>
 <body>
 <div class="wrap single">
@@ -721,15 +727,22 @@ button:active{transform:scale(.98)}
     if (!validReceipt()) return;
     const num = ($('rphone').value || '').replace(/\D/g, '');
     if (!num) { setStatus('أدخل رقم هاتف المستلم أولاً · Enter recipient phone first', true); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(num).catch(() => {});
     setStatus('جاري التحضير... · Preparing...');
     try {
       const { pdf, filename } = await buildPdf();
-      pdf.save(filename);
-      const text = encodeURIComponent('وصل استلام رقم ' + $('no').value);
-      window.open('https://wa.me/' + num + '?text=' + text, '_blank', 'noopener');
-      setStatus('تم حفظ الملف، أرفقه في المحادثة · File saved, attach it in the chat');
+      const file = new File([pdf.output('blob')], filename, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Receipt' });
+        setStatus('اختر واتساب والصق الرقم ' + num + ' (تم نسخه) · Choose WhatsApp and paste the number');
+      } else {
+        pdf.save(filename);
+        window.open('https://wa.me/' + num + '?text=' + encodeURIComponent('وصل استلام رقم ' + $('no').value), '_blank', 'noopener');
+        setStatus('تم حفظ الملف، أرفقه في المحادثة · File saved, attach it in the chat');
+      }
     } catch (e) {
-      setStatus('تعذّر التحضير · Could not prepare', true);
+      if (e && e.name === 'AbortError') setStatus('تم الإلغاء · Cancelled', true);
+      else setStatus('تعذّر التحضير · Could not prepare', true);
     }
   });
 
