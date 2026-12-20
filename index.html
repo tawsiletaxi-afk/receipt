@@ -140,9 +140,7 @@ button:active{transform:scale(.98)}
 #viewForm > .topbar{position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0;margin-bottom:4px}
 </style>
 <style>
-body.home-bg::before{content:"";position:fixed;inset:0;background:url("airport.jpg") center / cover no-repeat;opacity:.16;transform:scale(1.25);z-index:0;pointer-events:none}
-body.home-bg .wrap.single{position:relative;z-index:1}
-body.home-bg .homecard{background:rgba(255,255,255,.78);backdrop-filter:blur(2px)}
+.homephoto{display:block;width:100%;height:auto;border-radius:16px;margin-top:16px;box-shadow:0 2px 12px rgba(20,40,70,.15)}
 </style>
 </head>
 <body>
@@ -154,6 +152,7 @@ body.home-bg .homecard{background:rgba(255,255,255,.78);backdrop-filter:blur(2px
     <p class="homesub">Rafic Hariri International Airport</p>
     <button class="gold bigbtn" id="btnGoReceipt" type="button">وصل استلام · Receipt</button>
   </div>
+  <img src="airport.jpg" alt="" class="homephoto">
 </section>
 <section id="viewForm" class="view" hidden>
   <div class="topbar">
@@ -566,7 +565,6 @@ body.home-bg .homecard{background:rgba(255,255,255,.78);backdrop-filter:blur(2px
   const VIEW_IDS = { home: 'viewHome', form: 'viewForm', preview: 'viewPreview' };
   function showView(name, fromHistory) {
     store.set('rcpt_view', name);
-    document.body.classList.toggle('home-bg', name === 'home');
     if (!fromHistory && !(history.state && history.state.view === name)) {
       const d = ((history.state && history.state.d) >= 0 ? history.state.d : 0) + 1;
       history.pushState({ view: name, d }, '');
