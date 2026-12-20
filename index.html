@@ -112,7 +112,7 @@ button:active{transform:scale(.98)}
 .topbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .topbar button{flex:1 1 auto}
 .homecard{text-align:center;padding:28px 18px}
-.homelogo{width:150px;height:150px;object-fit:contain;display:block;margin:0 auto 14px}
+.homelogo{width:180px;height:180px;object-fit:contain;display:block;margin:0 auto 14px}
 .hometitle{margin:0 0 6px;color:var(--navy);font-size:22px}
 .homesub{margin:0 0 26px;color:var(--muted);font-size:15px;direction:ltr}
 .bigbtn{width:100%;font-size:18px;padding:18px}
@@ -143,15 +143,20 @@ button:active{transform:scale(.98)}
 .homephoto{display:block;width:100%;height:auto;border-radius:16px;margin-top:16px;box-shadow:0 2px 12px rgba(20,40,70,.15)}
 </style>
 
+<style>
+.homesub b{font-weight:700;color:var(--navy)}
+.homeservices{margin:0 0 22px;color:var(--navy);font-size:17px;font-weight:700}
+</style>
 </head>
 <body>
 <div class="wrap single">
 <section id="viewHome" class="view">
   <div class="card homecard">
-    <img src="logo.png" alt="" class="homelogo">
+    <img src="emblem.png" alt="" class="homelogo">
     <div class="homeinner">
-    <h1 class="hometitle">مطار رفيق الحريري الدولي</h1>
-    <p class="homesub">Rafic Hariri International Airport</p>
+    <h1 class="hometitle">تاكسي مطار رفيق الحريري الدولي</h1>
+    <p class="homesub"><b>Taxi Rafic Hariri International Airport</b></p>
+    <p class="homeservices">الخدمات الرئيسية</p>
     <button class="gold bigbtn" id="btnGoReceipt" type="button">وصل استلام · Receipt</button>
     <button class="sec bigbtn" id="btnFlights" type="button" style="margin-top:12px">حركة الطائرات · Flights</button>
     <button class="sec bigbtn" id="btnRadar" type="button" style="margin-top:12px">رادار 24 · Radar 24</button>
