@@ -139,6 +139,11 @@ button:active{transform:scale(.98)}
 <style>
 #viewForm > .topbar{position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0;margin-bottom:4px}
 </style>
+<style>
+body.home-bg::before{content:"";position:fixed;inset:0;background:url("airport.jpg") center / cover no-repeat;opacity:.16;transform:scale(1.25);z-index:0;pointer-events:none}
+body.home-bg .wrap.single{position:relative;z-index:1}
+body.home-bg .homecard{background:rgba(255,255,255,.78);backdrop-filter:blur(2px)}
+</style>
 </head>
 <body>
 <div class="wrap single">
@@ -561,6 +566,7 @@ button:active{transform:scale(.98)}
   const VIEW_IDS = { home: 'viewHome', form: 'viewForm', preview: 'viewPreview' };
   function showView(name, fromHistory) {
     store.set('rcpt_view', name);
+    document.body.classList.toggle('home-bg', name === 'home');
     if (!fromHistory && !(history.state && history.state.view === name)) {
       const d = ((history.state && history.state.d) >= 0 ? history.state.d : 0) + 1;
       history.pushState({ view: name, d }, '');
