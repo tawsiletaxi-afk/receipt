@@ -198,6 +198,10 @@ button:active{transform:scale(.98)}
       <label for="from">وصلنا من <small>Received From</small></label>
       <input id="from" placeholder="الاسم · Name" autocomplete="off">
     </div>
+    <div class="field">
+      <label for="rphone">رقم هاتف المستلم <small>Recipient phone (not printed)</small></label>
+      <input id="rphone" inputmode="tel" placeholder="961xxxxxxxx" autocomplete="off">
+    </div>
 
     <div class="two">
       <div class="field">
@@ -263,6 +267,7 @@ button:active{transform:scale(.98)}
   <div class="topbar">
     <button class="gold" id="pvSave" type="button">حفظ PDF · Save PDF</button>
     <button class="sec" id="pvShare" type="button">مشاركة PDF · Share</button>
+    <button class="sec" id="pvWhats" type="button">واتساب · WhatsApp</button>
     <button class="sec" id="pvPrint" type="button">طباعة · Print</button>
     <button class="sec" id="pvEdit" type="button">تعديل · Edit</button>
     <button class="sec" id="pvNew" type="button">إيصال جديد · New</button>
@@ -614,13 +619,13 @@ button:active{transform:scale(.98)}
     render();
   }
   function saveForm() {
-    ['from', 'amount', 'for', 'cur', 'date', 'no'].forEach(id => store.set('rcpt_' + id, $(id).value));
+    ['from', 'rphone', 'amount', 'for', 'cur', 'date', 'no'].forEach(id => store.set('rcpt_' + id, $(id).value));
   }
   function newReceipt() {
     const next = issueNo();
     store.set('rcpt_no', next);
     $('no').value = next;
-    $('from').value = ''; $('amount').value = ''; $('for').value = '';
+    $('from').value = ''; $('rphone').value = ''; $('amount').value = ''; $('for').value = '';
     saveForm(); render(); setStatus(''); showView('form');
   }
   function validReceipt() {
@@ -678,7 +683,7 @@ button:active{transform:scale(.98)}
   $('btnPreview').addEventListener('click', () => showView('preview'));
   $('no').addEventListener('input', () => store.set('rcpt_no', $('no').value));
 
-  ['from', 'amount', 'for', 'cur', 'date'].forEach(id => { $(id).addEventListener('input', saveForm); $(id).addEventListener('change', saveForm); });
+  ['from', 'rphone', 'amount', 'for', 'cur', 'date'].forEach(id => { $(id).addEventListener('input', saveForm); $(id).addEventListener('change', saveForm); });
   $('btnClear').addEventListener('click', () => setTimeout(saveForm, 0));
 
   // ---------- back button ----------
@@ -712,6 +717,22 @@ button:active{transform:scale(.98)}
 
   $('btnRadar').addEventListener('click', () => window.open('https://www.flightradar24.com/33.83,35.52/8', '_blank', 'noopener'));
 
+  $('pvWhats').addEventListener('click', async () => {
+    if (!validReceipt()) return;
+    const num = ($('rphone').value || '').replace(/\D/g, '');
+    if (!num) { setStatus('أدخل رقم هاتف المستلم أولاً · Enter recipient phone first', true); return; }
+    setStatus('جاري التحضير... · Preparing...');
+    try {
+      const { pdf, filename } = await buildPdf();
+      pdf.save(filename);
+      const text = encodeURIComponent('وصل استلام رقم ' + $('no').value);
+      window.open('https://wa.me/' + num + '?text=' + text, '_blank', 'noopener');
+      setStatus('تم حفظ الملف، أرفقه في المحادثة · File saved, attach it in the chat');
+    } catch (e) {
+      setStatus('تعذّر التحضير · Could not prepare', true);
+    }
+  });
+
   // ---------- init ----------
   function today(){
     const d = new Date();
@@ -733,7 +754,7 @@ button:active{transform:scale(.98)}
     showView(cur, true);
   }
   $('date').value = store.get('rcpt_date') || today();
-  ['from', 'amount', 'for', 'cur'].forEach(id => { const v = store.get('rcpt_' + id); if (v !== null) $(id).value = v; });
+  ['from', 'rphone', 'amount', 'for', 'cur'].forEach(id => { const v = store.get('rcpt_' + id); if (v !== null) $(id).value = v; });
   applySig();
   render();
 
@@ -742,7 +763,7 @@ button:active{transform:scale(.98)}
     $(id).addEventListener('change', render);
   });
   $('btnClear').addEventListener('click', () => {
-    ['from','amount','for'].forEach(id => $(id).value = '');
+    ['from','rphone','amount','for'].forEach(id => $(id).value = '');
     $('date').value = today();
     setStatus('');
     render();
