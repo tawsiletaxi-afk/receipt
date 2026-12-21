@@ -184,6 +184,20 @@ body.type-airport #receiptTaxi{display:none}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Taxi Receipt">
 <link rel="apple-touch-icon" href="icon-180.png">
+<style>
+#btnGoReceipt,#btnGoTaxi{white-space:nowrap;font-size:15px;padding:16px 8px}
+#receiptTaxi{padding:20px 48px}
+#receiptTaxi .tx-amtbox{font-size:38px;line-height:1.1;padding:4px 22px}
+#receiptTaxi .tx-amt-label{font-size:20px;margin-bottom:2px}
+#receiptTaxi .tx-no{margin-top:4px;font-size:22px}
+#receiptTaxi .tx-sign{margin-bottom:4px}
+#receiptTaxi .tx-bar{margin:14px 0 12px}
+#receiptTaxi .tx-row{margin-top:16px;padding:18px 24px}
+#receiptTaxi .tx-val{min-height:52px}
+#receiptTaxi .tx-pair .tx-row{margin-top:16px}
+#receiptTaxi .tx-drv{margin-top:18px}
+#receiptTaxi .tx-foot{margin-top:16px;padding-top:10px}
+</style>
 </head>
 <body>
 <div class="wrap single">
@@ -195,8 +209,8 @@ body.type-airport #receiptTaxi{display:none}
     <h1 class="hometitle">تاكسي مطار رفيق الحريري الدولي</h1>
     <p class="homesub"><b>Taxi Rafic Hariri International Airport</b></p>
     <p class="homeservices">الخدمات الرئيسية</p>
-    <button class="gold bigbtn" id="btnGoReceipt" type="button">وصل استلام مطار · Airport Receipt</button>
-    <button class="gold bigbtn" id="btnGoTaxi" type="button" style="margin-top:12px">وصل استلام تاكسي · Taxi Receipt</button>
+    <button class="gold bigbtn" id="btnGoReceipt" type="button">وصل تاكسي المطار · Airport Taxi Receipt</button>
+    <button class="sec bigbtn" id="btnGoTaxi" type="button" style="margin-top:12px">وصل تاكسي عادي · Taxi Receipt</button>
     <button class="sec bigbtn" id="btnFlights" type="button" style="margin-top:12px">حركة الطائرات · Flights</button>
     <button class="sec bigbtn" id="btnRadar" type="button" style="margin-top:12px">رادار 24 · Radar 24</button>
   </div>
