@@ -584,7 +584,7 @@ body.type-airport #receiptTaxi{display:none}
       const { jsPDF } = window.jspdf;
       const w = canvas.width, h = canvas.height;
       const pdf = new jsPDF({ orientation: w > h ? 'l' : 'p', unit: 'px', format: [w, h] });
-      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, w, h);
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, w, h);
       const data = pdf.output('arraybuffer');
       const filename = 'receipt-' + ($('no').value || 'new') + '.pdf';
 
@@ -765,7 +765,7 @@ body.type-airport #receiptTaxi{display:none}
     const { jsPDF } = window.jspdf;
     const w = canvas.width, h = canvas.height;
     const pdf = new jsPDF({ orientation: w > h ? 'l' : 'p', unit: 'px', format: [w, h] });
-    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, w, h);
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, w, h);
     return { pdf, filename: 'receipt-' + ($('no').value || 'new') + '.pdf' };
   }
   $('pvSave').addEventListener('click', async () => {
