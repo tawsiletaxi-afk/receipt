@@ -751,17 +751,99 @@ body.type-airport #receiptTaxi{display:none}
     if (!$('from').value.trim()) { setStatus('أدخل اسم الدافع · Enter payer name', true); return false; }
     return true;
   }
+  // Draws the taxi receipt from the browser's own layout (no screenshot library),
+  // so the PDF matches the preview exactly.
+  function renderTaxiCanvas() {
+    const root = $('receiptTaxi');
+    const R = root.getBoundingClientRect();
+    if (!R.width) throw new Error('receipt hidden');
+    const K = 2304 / R.width;               // canvas px per screen px (design size 1152 x 864, x2)
+    const F = 2;                              // canvas px per design px
+    const cv = document.createElement('canvas');
+    cv.width = 2304;
+    cv.height = Math.round(R.height * K);
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    const X = r => (r.left - R.left) * K;
+    const Y = r => (r.top - R.top) * K;
+    const drawText = (text, cs, rr) => {
+      ctx.save();
+      ctx.font = cs.fontWeight + ' ' + (parseFloat(cs.fontSize) * F) + 'px ' + cs.fontFamily;
+      ctx.fillStyle = cs.color;
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const ls = parseFloat(cs.letterSpacing);
+      ctx.letterSpacing = (isNaN(ls) ? 0 : ls * F) + 'px';
+      ctx.fillText(text, X(rr), Y(rr) + (rr.height * K) / 2);
+      ctx.restore();
+    };
+    [root, ...root.querySelectorAll('*')].forEach(e => {
+      const cs = getComputedStyle(e);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      const r = e.getBoundingClientRect();
+      const x = X(r), y = Y(r), w = r.width * K, h = r.height * K;
+      ctx.save();
+      const op = parseFloat(cs.opacity);
+      ctx.globalAlpha = isNaN(op) ? 1 : op;
+      if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+        ctx.fillStyle = cs.backgroundColor;
+        ctx.fillRect(x, y, w, h);
+      }
+      // borders
+      const sides = ['Top', 'Right', 'Bottom', 'Left'];
+      sides.forEach(sd => {
+        const bw = parseFloat(cs['border' + sd + 'Width']);
+        const st = cs['border' + sd + 'Style'];
+        if (!(bw > 0) || st === 'none') return;
+        const lw = bw * F;
+        ctx.strokeStyle = cs['border' + sd + 'Color'];
+        ctx.lineWidth = lw;
+        ctx.setLineDash(st === 'dotted' ? [lw, lw] : st === 'dashed' ? [lw * 3, lw * 2] : []);
+        ctx.beginPath();
+        if (sd === 'Top') { ctx.moveTo(x, y + lw / 2); ctx.lineTo(x + w, y + lw / 2); }
+        if (sd === 'Bottom') { ctx.moveTo(x, y + h - lw / 2); ctx.lineTo(x + w, y + h - lw / 2); }
+        if (sd === 'Left') { ctx.moveTo(x + lw / 2, y); ctx.lineTo(x + lw / 2, y + h); }
+        if (sd === 'Right') { ctx.moveTo(x + w - lw / 2, y); ctx.lineTo(x + w - lw / 2, y + h); }
+        ctx.stroke();
+      });
+      // text directly inside this element
+      e.childNodes.forEach(node => {
+        if (node.nodeType !== 3 || !node.textContent.trim()) return;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rr = range.getBoundingClientRect();
+        if (rr.width > 0) drawText(node.textContent.trim(), cs, rr);
+      });
+      // images (object-fit: contain)
+      if (e.tagName === 'IMG' && e.complete && e.naturalWidth) {
+        const k = Math.min(w / e.naturalWidth, h / e.naturalHeight);
+        const dw = e.naturalWidth * k, dh = e.naturalHeight * k;
+        ctx.drawImage(e, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+      }
+      ctx.restore();
+    });
+    return cv;
+  }
+  window.renderTaxiCanvas = renderTaxiCanvas;
   async function buildPdf() {
     render();
-    const clone = $(document.body.classList.contains('type-taxi') ? 'receiptTaxi' : 'receipt').cloneNode(true);
-    clone.id = 'receipt-print';
-    clone.style.cssText = 'position:fixed;left:-10000px;top:0;width:1152px;max-width:none;margin:0;border:0;border-radius:0;transform:none;';
-    document.body.appendChild(clone);
     let canvas;
-    try {
-      await Promise.all([...clone.querySelectorAll('img')].map(i => i.complete ? null : new Promise(r => { i.onload = r; i.onerror = r; })));
-      canvas = await html2canvas(clone, { scale: 2, backgroundColor: '#ffffff', useCORS: true, width: 1152, windowWidth: 1152 });
-    } finally { clone.remove(); }
+    if (document.body.classList.contains('type-taxi')) {
+      await Promise.all([...document.querySelectorAll('#receiptTaxi img')].map(i => i.complete ? null : new Promise(r => { i.onload = r; i.onerror = r; })));
+      await (document.fonts && document.fonts.ready ? document.fonts.ready : null);
+      canvas = renderTaxiCanvas();
+    } else {
+      const clone = $('receipt').cloneNode(true);
+      clone.id = 'receipt-print';
+      clone.style.cssText = 'position:fixed;left:-10000px;top:0;width:1152px;max-width:none;margin:0;border:0;border-radius:0;transform:none;';
+      document.body.appendChild(clone);
+      try {
+        await Promise.all([...clone.querySelectorAll('img')].map(i => i.complete ? null : new Promise(r => { i.onload = r; i.onerror = r; })));
+        canvas = await html2canvas(clone, { scale: 2, backgroundColor: '#ffffff', useCORS: true, width: 1152, windowWidth: 1152 });
+      } finally { clone.remove(); }
+    }
     const { jsPDF } = window.jspdf;
     const w = canvas.width, h = canvas.height;
     const pdf = new jsPDF({ orientation: w > h ? 'l' : 'p', unit: 'px', format: [w, h] });
