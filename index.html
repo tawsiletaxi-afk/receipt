@@ -173,10 +173,12 @@ body.type-airport #receiptTaxi{display:none}
 .tx-box b{text-align:center;font-size:30px;color:#0a2540;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tx-foot{display:flex;justify-content:space-between;gap:16px;margin-top:14px;padding-top:12px;border-top:4px solid #2a7fc1;font-size:22px;color:#1d3557}
 .tx-foot .tx-ar{font-weight:600}
+@page{size:A4;margin:12mm}
 @media print{
   body.type-taxi *{visibility:hidden !important}
   body.type-taxi .txr, body.type-taxi .txr *{visibility:visible !important}
-  body.type-taxi .txr{position:absolute;left:0;top:0;transform:none}
+  body.type-taxi .tx-wrap{aspect-ratio:auto;height:calc(864px * var(--txs, 0.6));border:0;border-radius:0;overflow:hidden;position:absolute;left:0;top:0;width:100%}
+  body.type-taxi .txr{position:absolute;left:0;top:0;transform:scale(var(--txs, 0.6));transform-origin:0 0}
 }
 </style>
 <link rel="manifest" href="manifest.json?v=3">
@@ -197,6 +199,21 @@ body.type-airport #receiptTaxi{display:none}
 #receiptTaxi .tx-pair .tx-row{margin-top:16px}
 #receiptTaxi .tx-drv{margin-top:18px}
 #receiptTaxi .tx-foot{margin-top:16px;padding-top:10px}
+</style>
+<style>
+#receiptTaxi .tx-top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+#receiptTaxi .tx-brand{flex:1 1 0;min-width:0}
+#receiptTaxi .tx-amt{flex:0 0 auto}
+#receiptTaxi .tx-no{display:flex;align-items:center;gap:12px;justify-content:center}
+#receiptTaxi .tx-numval{flex:1 1 auto;min-width:0}
+#receiptTaxi .tx-row{display:flex;align-items:center;gap:20px}
+#receiptTaxi .tx-row > .tx-val{flex:1 1 auto;min-width:0}
+#receiptTaxi .tx-pair{display:flex;gap:20px}
+#receiptTaxi .tx-pair > .tx-row{flex:1 1 0;min-width:0}
+#receiptTaxi .tx-drv{display:flex;gap:20px}
+#receiptTaxi .tx-drv > .tx-box{flex:1 1 0;min-width:0}
+#receiptTaxi .tx-box{display:flex;align-items:center;gap:12px}
+#receiptTaxi .tx-box b{flex:1 1 auto;min-width:0}
 </style>
 </head>
 <body>
@@ -858,6 +875,10 @@ body.type-airport #receiptTaxi{display:none}
     if (w) document.documentElement.style.setProperty('--txs', (w.clientWidth / 1152).toFixed(4));
   }
   window.addEventListener('resize', fitTaxi);
+  window.addEventListener('beforeprint', () => {
+    if (document.body.classList.contains('type-taxi')) document.documentElement.style.setProperty('--txs', (700 / 1152).toFixed(4));
+  });
+  window.addEventListener('afterprint', fitTaxi);
   // ---------- init ----------
   function today(){
     const d = new Date();
